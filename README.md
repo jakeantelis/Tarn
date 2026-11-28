@@ -106,7 +106,7 @@ It talks to the app through `tarn://` links, so Shortcuts and Raycast can use th
 ## Sounds and credits
 Every ambient sound is CC0 or self made. See [SOURCES.md](SOURCES.md) for the source, license and link of each file. The recorded loops come from BigSoundBank.
 
-The guided meditation voices are credited in [SOURCES.md](SOURCES.md). See License below for their terms.
+The guided meditation and breath cue voices are credited in [SOURCES.md](SOURCES.md). See License below for their terms.
 
 Updates use [Sparkle](https://sparkle-project.org) (MIT license). Its license is included in the app as `Sparkle-LICENSE.txt`.
 
@@ -116,4 +116,4 @@ See [antelislabs.com](https://antelislabs.com) for everything else.
 [**Matcha**](https://github.com/jakeantelis/Matcha) keeps your Mac awake for builds, exports and long running tasks. Tiny app, command line tool and crash safe. It pairs well with Tarn: let Matcha hold the Mac awake while Tarn holds your focus.
 
 ## License
-The guided meditation recordings are © 2026 Antelis Labs LLC and may not be reused or redistributed outside Tarn. Everything else in this project is MIT licensed. See [LICENSE](LICENSE).
+The voice recordings (the guided meditations and the spoken breath cues in `Resources/Voice`) are © 2026 Antelis Labs LLC and may not be reused or redistributed outside Tarn. Everything else in this project is MIT licensed. See [LICENSE](LICENSE).
