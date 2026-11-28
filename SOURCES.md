@@ -16,9 +16,9 @@ All files below come from BigSoundBank (https://bigsoundbank.com), released unde
 No synthesized sounds are shipped. Real CC0 recordings can be added later by dropping a file named after a new soundscape into `Resources/Sounds/`.
 
 ## Guided meditation voices
-The guided meditation recordings are © 2026 Antelis Labs LLC and may not be reused or redistributed outside Tarn. Everything else in this project is MIT licensed.
+The guided meditation recordings and the spoken breath cues are © 2026 Antelis Labs LLC and may not be reused or redistributed outside Tarn. Everything else in this project is MIT licensed.
 
-Files: `Resources/Voice/meditation-{soft,warm,male}-{5,10,20}.m4a` (nine tracks).
+Files: `Resources/Voice/meditation-{soft,warm,male}-{5,10,20}.m4a` (nine tracks) and every file in `Resources/Voice/Breath` (the spoken breath cues and intros, in Soft, Warm and Grounded).
 
 The meditation script is our own writing (`Sources/VoiceScript.swift`). The narration recordings, including the spoken breath cues in `Resources/Voice/Breath`, were made for Tarn under a commercial license and are © 2026 Antelis Labs LLC; they may not be reused or redistributed outside Tarn.
 
