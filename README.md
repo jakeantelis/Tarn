@@ -14,17 +14,25 @@
 </p>
 
 <p align="center">
-  <strong>A calm Mac menu bar app for focus and for breathing.</strong><br>
-  Work in focused rounds, then breathe like still water. Free and open source. No account, no tracking.
+  <strong>A calm app for focus and for breathing, on Mac, iPhone, iPad and Android.</strong><br>
+  Work in focused rounds, then breathe like still water. Free. No account, no tracking.
 </p>
 
 <p align="center">
   <a href="https://github.com/jakeantelis/Tarn/releases/latest/download/Tarn.dmg"><img src="docs/assets/download-button.svg" width="280" alt="Download Tarn for Mac"></a><br>
   <sub>Free · macOS 14 Sonoma or newer · Apple silicon and Intel · <a href="https://github.com/jakeantelis/Tarn/releases">All releases</a></sub><br>
-  <sub>Also on iPhone: <a href="https://apps.apple.com/us/app/tarn-focus-breathe/id6829876417">Tarn: Focus &amp; Breathe on the App Store</a></sub>
+  <sub>iPhone, iPad and Mac: <a href="https://apps.apple.com/us/app/tarn-focus-breathe/id6829876417">Tarn: Focus &amp; Breathe on the App Store</a> · Android: <a href="https://play.google.com/store/apps/details?id=com.antelislabs.tarn">Tarn on Google Play</a></sub>
 </p>
 
-A tarn is a small, still mountain lake, quiet enough to hold the sky. Tarn is a calm Mac menu bar app for focus and for breathing.
+A tarn is a small, still mountain lake, quiet enough to hold the sky. Tarn is a calm app for focus and for breathing. It runs on the Mac (from the menu bar, as a free download here or from the Mac App Store), on iPhone and iPad, and on Android.
+
+| Platform | Get it |
+|---|---|
+| Mac (macOS 14 or newer) | [Download Tarn.dmg](https://github.com/jakeantelis/Tarn/releases/latest/download/Tarn.dmg) or the [Mac App Store](https://apps.apple.com/us/app/tarn-focus-breathe/id6829876417) |
+| iPhone and iPad | [App Store](https://apps.apple.com/us/app/tarn-focus-breathe/id6829876417) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=com.antelislabs.tarn) |
+
+This repository is the Mac app, which is open source. The iPhone, iPad and Android apps are made by the same studio and share its features.
 
 ![Tarn: focus, a breathing break, breathe and sounds](docs/images/hero.png)
 
@@ -38,9 +46,11 @@ The only thing it ever asks the internet is whether there is a newer Tarn. Made 
 
 **Focus.** Pomodoro rounds of 15, 25, 45, 60 or 90 minutes, or any length up to 180, with calm, timed breaks, or no break at all if you prefer. A glowing circle narrows as time runs out, dots show your place in the set, and a break opens into a gentle breathing guide that waits until you are ready. Click the circle to start or pause. Choose from ten color themes, keep daily stats, and set a daily schedule so rounds and breaks run on their own between two times.
 
-**Breathe.** A slow breathing picture, a flower or water, with six rhythms (Settle, Deep, Box, 4 7 8, Equal and Resonant), an optional voice and breath sound for breathing with your eyes closed, optional written prompts and sessions from 1 to 20 minutes. It plays a soft sound by default, which one switch turns off. While you breathe the controls fade and the picture grows to fill the window.
+**Breathe, in two modes.** A switch at the top of Breathe chooses Breathwork or Meditation.
 
-**Guided meditation, when you want it.** Breathe stays quiet unless you ask for a voice. In Breathe, click Guided meditation and choose 5, 10 or 20 minutes. A recorded voice (Soft, Warm or Grounded) guides you with long stretches of silence, and the words appear under the picture as they are spoken. Your sound mix plays softly underneath, and a small mixer sets the voice, the nature sound and which sound plays. It is best with headphones and your eyes closed. Afterwards the sound drifts away over 30 seconds, or stays on for a few minutes if you prefer. If you never use it, one switch in Settings hides it.
+**Breathwork.** A slow breathing picture, a flower or water, with six rhythms: Settle, Deep, Box, 4 7 8, Equal and Resonant. Turn on Voice and a calm voice says breathe in, hold and breathe out, after a short spoken intro that names the exercise (click the picture to skip it). Voice plays on its own or with a breath sound (Bell, Tone or Wash), so you can breathe with your eyes closed. When both play, separate Voice volume and Sound volume sliders set the balance. Pause stops the breath, the voice and the sound together and picks up where you left off. Rhythms with long holds show a short note before you start. Add optional written prompts and sessions from 1 to 20 minutes. While you breathe the controls fade and the picture grows to fill the window.
+
+**Meditation.** Choose Meditation and press Start a meditation, then 5, 10 or 20 minutes. A recorded voice (Soft, Warm or Grounded) guides you with long stretches of silence, and the words appear under the picture as they are spoken. Your sound mix plays softly underneath, and a small mixer sets the voice, the nature sound and which sound plays. It is best with headphones and your eyes closed. Afterwards the sound drifts away over 30 seconds, or stays on for a few minutes if you prefer. If you never use it, one switch in Settings hides it.
 
 **Floating circle.** A small frosted circle stays above your other windows and shows the Focus timer, or the breathing picture in Breathe. Drag it anywhere, click it to start or pause, or hover for a sound button and an X that closes it. Pick one of four sizes, or turn it off, in Settings, Focus.
 
@@ -50,7 +60,7 @@ The only thing it ever asks the internet is whether there is a newer Tarn. Made 
 
 **Sounds.** Recorded ambient loops (ocean, forest, birds and stream) with presets, a mixer and a fade out timer. Each sound drifts slightly over time and fades in and out gently, so it suits a whole day. Focus is silent until you turn sounds on.
 
-**Built to stay out of the way.** Lives in the menu bar as a small flower. No account, no tracking, and no network use except checking GitHub for updates, which sends no personal information. It only speaks in a guided meditation you choose, and it never fills your screen unless you ask.
+**Built to stay out of the way.** Lives in the menu bar as a small flower. No account, no tracking, and no network use except checking GitHub for updates, which sends no personal information. It only speaks when you turn on Voice or start a meditation, and it never fills your screen unless you ask.
 
 ### A closer look
 
@@ -66,7 +76,7 @@ The only thing it ever asks the internet is whether there is a newer Tarn. Made 
 |---|---|---|
 | ![Focus settings](docs/images/settings-focus.png) | ![Breathe settings](docs/images/settings-breathe.png) | ![General settings](docs/images/settings-general.png) |
 
-macOS only for now. Timer, breathing and sound logic is kept apart from the interface, so other platforms stay possible later.
+Tarn is also on [iPhone and iPad](https://apps.apple.com/us/app/tarn-focus-breathe/id6829876417) and [Android](https://play.google.com/store/apps/details?id=com.antelislabs.tarn), with the same Breathwork and Meditation modes, Voice and sounds.
 
 See [docs/MANUAL.md](docs/MANUAL.md) for the manual and FAQ. There is also a searchable Help inside the app.
 
