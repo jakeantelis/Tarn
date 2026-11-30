@@ -1,4 +1,15 @@
-# Tarn 0.3.3
+# Tarn 1.1
+
+Breathe with your eyes closed.
+
+- Breathe now has two modes, Breathwork and Meditation, chosen with a switch at the top
+- Voice: turn it on and a calm voice says breathe in, hold and breathe out. A short spoken intro names the exercise first, and clicking the picture skips it. Choose Soft, Warm or Grounded in Settings
+- Voice plays on its own or with a breath sound (Bell, Tone or Wash). When both play, separate Voice volume and Sound volume sliders set the balance
+- Pause in Breathwork stops the breath, the voice and the sound together, and picks up where you left off
+- Two new rhythms: Equal (in 5, out 5) and Resonant (in 5.5, out 5.5). Rhythms with long holds show a short note before you start
+- Clearer Settings, grouped into Voice, Breathwork and Meditation
+
+## Tarn 0.3.3
 
 Same Tarn, new name on the label.
 
