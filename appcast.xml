@@ -6,6 +6,15 @@
     <description>Updates for Tarn, a calm Mac menu bar app for focus and breathing.</description>
     <language>en</language>
     <item>
+      <title>Tarn 1.1</title>
+      <pubDate>Mon, 30 Nov 2026 14:24:15 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Breathe with your eyes closed.</p><ul><li>Breathe now has two modes, Breathwork and Meditation, chosen with a switch at the top</li><li>Voice: turn it on and a calm voice says breathe in, hold and breathe out. A short spoken intro names the exercise first, and clicking the picture skips it. Choose Soft, Warm or Grounded in Settings</li><li>Voice plays on its own or with a breath sound (Bell, Tone or Wash). When both play, separate Voice volume and Sound volume sliders set the balance</li><li>Pause in Breathwork stops the breath, the voice and the sound together, and picks up where you left off</li><li>Two new rhythms: Equal (in 5, out 5) and Resonant (in 5.5, out 5.5). Rhythms with long holds show a short note before you start</li><li>Clearer Settings, grouped into Voice, Breathwork and Meditation</li></ul>]]></description>
+      <enclosure url="https://github.com/jakeantelis/Tarn/releases/download/v1.1/Tarn.zip" sparkle:edSignature="+yLV0cDZRcL5Yr9HH6QI1l+Uf91SpItyotA/wTvsB4oA4aLznjXDneh2I4wKoGWu/0kX+41816jUxMwY6xAZDg==" length="17901181" type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Tarn 0.3.3</title>
       <pubDate>Wed, 18 Nov 2026 02:26:22 +0000</pubDate>
       <sparkle:version>8</sparkle:version>
