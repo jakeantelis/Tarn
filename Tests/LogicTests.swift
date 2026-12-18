@@ -36,8 +36,13 @@ func check(_ ok: @autoclosure () -> Bool, _ msg: String) {
             check(lines.contains { $0.passage == VoiceScript.middle.last! }, "\(m) min: includes the invitation to rest")
         }
         check(Meditation.preroll(soundsUnder: true) == 4 && Meditation.preroll(soundsUnder: false) == 1, "nature plays a few seconds before the welcome")
-        let longest = Set(VoiceScript.timeline(total: 20 * 60).map(\.passage.id))
-        check(VoiceScript.all.allSatisfy { longest.contains($0.id) }, "20 min: speaks every passage")
+        // The 20-minute session keeps the early guidance (breath focus included), still rests in quiet at the end,
+        // and leaves a long stretch of silence before the closing line.
+        let long = VoiceScript.timeline(total: 20 * 60)
+        let ids = long.map(\.passage.id)
+        check(ids.contains("focus") && ids.dropLast(2).last == "p13", "20 min: keeps the breath focus and ends by resting in quiet")
+        let rest = long.first { $0.passage.id == "p13" }!.at, closingAt = long.first { $0.passage.id == "closing" }!.at
+        check(closingAt - rest >= 90, "20 min: a long quiet follows 'Rest here' (\(closingAt - rest) s)")
 
         print("Breath cues")
         let box = BreathPattern.box
@@ -95,11 +100,39 @@ func check(_ ok: @autoclosure () -> Bool, _ msg: String) {
         check(BreathCueStyle.allCases == [.bell, .tone, .wash, .off], "the voice is its own switch, so the sounds stay four")
         check(BreathCueStyle.voiceHint == "Eyes closed? A calm voice tells you when to breathe in and out.", "Voice hint")
         check(BreatheMode.breathe.label == "Breathwork" && BreatheMode.guided.label == "Meditation", "mode names")
-        check(BreathPattern.all.map(\.id) == ["settle", "deep", "box", "478", "equal", "resonant"], "six rhythms, Equal and Resonant last")
+        check(BreathPattern.all.map(\.id) == ["settle", "deep", "box", "478", "equal", "resonant", "sigh"], "seven rhythms, Sigh last")
         check(BreathPattern.equal.steps == [5, 0, 5, 0] && BreathPattern.resonant.steps == [5.5, 0, 5.5, 0], "Equal and Resonant timings")
         check(BreathPattern.all.filter(\.hasLongHolds).map(\.id) == ["box", "478"], "the doctor note shows for Box and 4 7 8 only")
-        check(BreathPattern.equal.blurb == "In for 5, out for 5, no holds. Smooth and even."
-              && BreathPattern.resonant.blurb == "In and out for about 5½ each, no holds. A slow, even rhythm.", "new rhythm blurbs")
+        check(BreathPattern.equal.blurb == "In for 5, out for 5, no holds. Smooth and even, with nothing to remember."
+              && BreathPattern.resonant.blurb == "In and out for about 5½ each, no holds. A slow, steady wave, a little like rocking.", "rhythm blurbs")
+        // Sigh: a full breath in, a quick second one on top, then one long breath out.
+        let sigh = BreathPattern.sigh
+        check(sigh.steps == [3, 0, 8, 0] && sigh.topUp == 1.6 && abs(sigh.cycle - 12.6) < 1e-9 && !sigh.hasLongHolds, "Sigh: 3 in, 1.6 in again, 8 out")
+        check(sigh.state(at: 0.01).label == "Breathe in" && sigh.state(at: 3.5).label == "Breathe in again"
+              && sigh.state(at: 6).label == "Breathe out", "Sigh: labels follow the breath")
+        let top = sigh.state(at: 3.0).scale, topEnd = sigh.state(at: 4.59).scale
+        check(top > 0.7 && top < 0.85 && topEnd > 0.97, "Sigh: the first breath fills about three quarters, the second tops it up")
+        let sc = [0.5, 3.5, 5.0, 12.0].map { sigh.cueStep(at: $0)! }
+        check(sc.map(\.kind) == [.inhale, .topUp, .exhale, .exhale] && abs(sc[1].seconds - 1.6) < 1e-9 && sc[2].seconds == 8,
+              "Sigh: cue steps are in, in again, out")
+        check(sigh.cueStep(at: 0.5)!.index / BreathPattern.slots == 0 && sigh.cueStep(at: 13)!.index / BreathPattern.slots == 1, "Sigh: the breath number counts from 0")
+        // Count-in: three breaths, whole seconds, never after the last whole second of a step.
+        check(BreathVoice.isCounting(breath: 0, pattern: .box) && BreathVoice.isCounting(breath: 2, pattern: .box)
+              && !BreathVoice.isCounting(breath: 3, pattern: .box), "count-in covers the first three breaths")
+        check(!BreathVoice.isCounting(breath: 0, pattern: .settle) && !BreathVoice.isCounting(breath: 0, pattern: .sigh), "Settle and Sigh are not counted")
+        check(BreathVoice.countWord(second: 0, stepSeconds: 4) == nil && BreathVoice.countWord(second: 1, stepSeconds: 4) == "count-2"
+              && BreathVoice.countWord(second: 3, stepSeconds: 4) == "count-4" && BreathVoice.countWord(second: 4, stepSeconds: 4) == nil
+              && BreathVoice.countWord(second: 3, stepSeconds: 3.5) == nil, "numbers land on whole seconds and leave room before the next word")
+        check(BreathVoice.countWord(second: 7, stepSeconds: 8.5) == "count-8" && BreathVoice.countWord(second: 8, stepSeconds: 12) == nil, "numbers stop at eight")
+        check(BreathVoice.word(for: .inhale, seconds: 4, counting: true) == "in-short" && BreathVoice.word(for: .exhale, seconds: 6, counting: true) == "out-short"
+              && BreathVoice.word(for: .inhale, seconds: 4, counting: false) == "in" && BreathVoice.word(for: .topUp, seconds: 1.6) == "in-short",
+              "counted breaths use the short words, and the sigh's second breath is always short")
+        // Spoken prompts: every other one, only where they fit between breath words.
+        check(BreathVoice.speaksPrompt(0) && !BreathVoice.speaksPrompt(1) && BreathVoice.speaksPrompt(6) && BreathVoice.promptClip(2) == "prompt-2", "every other prompt is spoken")
+        check(BreathVoice.promptFits(clipSeconds: 2.5, stepSeconds: 8, stepElapsed: 1.6) && !BreathVoice.promptFits(clipSeconds: 2.5, stepSeconds: 8, stepElapsed: 1.0)
+              && !BreathVoice.promptFits(clipSeconds: 2.5, stepSeconds: 5, stepElapsed: 1.6), "a prompt waits for the breath word, and ends before the next step")
+        check(VoiceScript.middle.contains { $0.id == "focus" } && VoiceScript.middle[2].id == "focus", "the breath-focus passage comes third")
+        check(VoiceScript.timeline(total: 1200).dropFirst().dropFirst().first!.at - VoiceScript.timeline(total: 1200).dropFirst().first!.at == 95, "20 min: 95 s between passages")
         UserDefaults.standard.removeObject(forKey: "spokenCues")
         check(!BreatheSettings.spokenOn, "the voice is off until chosen")
         UserDefaults.standard.set("spoken", forKey: "meditationCues")
@@ -260,6 +293,25 @@ func check(_ ok: @autoclosure () -> Bool, _ msg: String) {
         check((e.levels[.stream] ?? 0) > 0, "newest sound is kept")
         check((e.levels[.ocean] ?? 0) == 0, "quietest sound steps aside")
         check(SoundPreset.all.allSatisfy { $0.mix.filter { $0.value > 0 }.count <= SoundEngine.maxLayers }, "all presets within the cap")
+
+        print("Nature sounds switch during a session")
+        do {
+            let m = AppModel.shared, snd = m.sound
+            let defs = UserDefaults.standard
+            for s in Soundscape.allCases { snd.setLevel(0, for: s, enforceCap: false) }   // silent: the state is what is tested
+            snd.play()
+            m.natureChanged(false, paused: true)
+            check(snd.isPlaying && !snd.isFadingOut, "paused: switching Nature off changes nothing yet")
+            m.natureChanged(false, paused: false)
+            check(snd.isFadingOut, "Nature off starts a quick fade")
+            m.natureChanged(true, paused: false)
+            check(!snd.isFadingOut && snd.isPlaying, "turning it back on during the fade restores the sound")
+            defs.set(false, forKey: "gentleFades"); m.natureChanged(false, paused: false)
+            check(snd.isFadingOut, "Nature off fades without gentle fades too")
+            snd.stop(); defs.removeObject(forKey: "gentleFades")
+            m.natureChanged(false, paused: false)
+            check(!snd.isPlaying && !snd.isFadingOut, "Nature off with no sound playing does nothing")
+        }
 
         print("Sound keeps playing into full screen")
         // Full screen and Calm mode switch the app to Breathe. That change must never cut sound that is already playing.

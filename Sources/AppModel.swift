@@ -13,6 +13,15 @@ final class AppModel {
     private var cueOwner: CueOwner?
     private var lastCueStep: Int?
     private var introSaid = false
+    /// The step now playing: when it began (seconds into the session), how long it lasts, and whether it is counted aloud.
+    private var stepBegan = 0.0
+    private var stepLength = 0.0
+    private var counting = false
+    private var lastCount = 0
+    private var lastPrompt = -1
+    /// Set once a timed session has said its closing line, so the cues stay quiet until a new session starts.
+    private var closed = false
+    private var lastT = 0.0
 
     private var soundWatch: AnyCancellable?
 
@@ -31,6 +40,10 @@ final class AppModel {
     /// `paused` holds the cues where they are (mid-word or mid-bell); they carry on from there on resume.
     func cueTick(_ owner: CueOwner, t: Double, pattern: BreathPattern, guided: Bool, running: Bool, paused: Bool = false) {
         if owner == .screen, BreatheOverlay.shared.isShowing { return }
+        // A new session starts with the clock back near zero (or in its intro): the closing line's hush ends.
+        if t < lastT - 1 { closed = false }
+        lastT = t
+        if closed { return }
         if running && paused {
             if cueOwner == owner { cues.pause() }
             return
@@ -41,18 +54,58 @@ final class AppModel {
         let spoken = !guided && BreatheSettings.spokenOn
         // Before the first breath, the voice names the exercise once.
         if running, spoken, t < 0 {
-            if cueOwner != owner { cueOwner = owner; lastCueStep = nil; introSaid = false }
+            if cueOwner != owner { cueOwner = owner; lastCueStep = nil; introSaid = false; lastPrompt = -1 }
             if !introSaid { introSaid = true; cues.speakIntro(pattern, volume: BreathCueStyle.volume) }
             return
         }
         guard running, style != .off || spoken, let step = pattern.cueStep(at: t) else { cueStop(owner); return }
         if cueOwner != owner { cueOwner = owner; lastCueStep = nil }
-        guard step.index != lastCueStep else { return }
+        if spoken { cues.preload() }
+        guard step.index != lastCueStep else { speakExtras(step: step, t: t, pattern: pattern, spoken: spoken); return }
         let first = lastCueStep == nil
         lastCueStep = step.index
         // Picking up in the middle of a breath (after a pause) waits for the next one instead of cutting in.
-        if first && step.elapsed > 0.5 { return }
-        cues.play(style, step: step.kind, seconds: step.seconds, volume: BreathCueStyle.volume, spoken: spoken)
+        if first && step.elapsed > 0.5 { stepLength = 0; counting = false; return }
+        stepBegan = t - step.elapsed
+        stepLength = step.seconds
+        lastCount = 0
+        counting = spoken && BreatheSettings.countOn
+            && BreathVoice.isCounting(breath: step.index / BreathPattern.slots, pattern: pattern)
+        cues.play(style, step: step.kind, seconds: step.seconds, volume: BreathCueStyle.volume, spoken: spoken, counting: counting)
+    }
+
+    /// The spoken extras that fall between breath words: the count-in numbers, and a prompt where there is room.
+    private func speakExtras(step: BreathPattern.CueStep, t: Double, pattern: BreathPattern, spoken: Bool) {
+        guard spoken, stepLength > 0 else { return }
+        let into = t - stepBegan
+        if counting {
+            let second = Int(into)
+            if second > lastCount {
+                lastCount = second
+                if let word = BreathVoice.countWord(second: second, stepSeconds: stepLength) {
+                    cues.sayCount(word, volume: BreathCueStyle.volume)
+                }
+            }
+            return
+        }
+        // A written prompt is also spoken, every other one, but only when it is also on screen (Gentle guide).
+        guard BreatheSettings.promptsOn, UserDefaults.standard.bool(forKey: "guideMe") else { return }
+        let index = Guidance.index(at: t)
+        guard index != lastPrompt, BreathVoice.speaksPrompt(index) else { return }
+        let clip = BreathVoice.promptClip(index)
+        guard let length = cues.seconds(of: clip),
+              BreathVoice.promptFits(clipSeconds: length, stepSeconds: stepLength, stepElapsed: into) else { return }
+        lastPrompt = index
+        cues.sayClip(clip, volume: BreathCueStyle.volume)
+    }
+
+    /// A timed breathing session ran its full length: say the closing line (if the voice is on), then go quiet.
+    func sessionCompleted() {
+        guard !Meditation.shared.isActive, BreatheSettings.spokenOn, cueOwner != nil else { return }
+        closed = true
+        lastCueStep = nil
+        cues.stopAfterClosing(volume: BreathCueStyle.volume)
+        cueOwner = nil
     }
 
     func cueStop(_ owner: CueOwner) {
@@ -60,6 +113,7 @@ final class AppModel {
         cueOwner = nil
         lastCueStep = nil
         introSaid = false
+        stepLength = 0; counting = false; lastPrompt = -1
         cues.stop()
     }
 
@@ -91,6 +145,17 @@ final class AppModel {
     }
 
     private(set) var startedForBreathe = false
+
+    /// The Nature sounds switch in a running breathing session. Off fades the sound away quickly; on brings it back,
+    /// even while it is still fading. While the session is paused nothing starts or stops (the caller applies it on resume).
+    func natureChanged(_ on: Bool, paused: Bool) {
+        guard !paused else { return }
+        if on {
+            if !sound.restoreFromQuiet() { startBreatheSound() }
+        } else {
+            sound.quietNow()
+        }
+    }
 
     /// You chose a mode yourself. Breathe starts the soft sound; going back to Focus fades out what Breathe started.
     func userChose(_ mode: Mode) {

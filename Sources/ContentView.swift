@@ -582,6 +582,8 @@ struct SettingsTab: View {
     @AppStorage("meditationVoice") private var meditationVoice = "soft"
     @AppStorage(BreatheSettings.spokenIntro) private var spokenIntro = true
     @AppStorage(BreatheSettings.spoken) private var spokenCues = false
+    @AppStorage(BreatheSettings.spokenCount) private var spokenCount = true
+    @AppStorage(BreatheSettings.spokenPrompts) private var spokenPrompts = true
     @AppStorage(BreatheSettings.voiceVolume) private var voiceVolume = BreathVoice.defaultVolume
     @AppStorage("meditationSounds") private var soundsUnderMeditation = true
     @AppStorage("meditationLinger") private var lingerMinutes = 0
@@ -938,6 +940,12 @@ struct SettingsTab: View {
                     Toggle("Name the exercise first", isOn: $spokenIntro)
                         .disabled(!spokenCues)
                         .help("Before the first breath, the voice says which exercise it is. Click the picture, or press Space in full screen, to skip it.")
+                    Toggle("Count the first breaths", isOn: $spokenCount)
+                        .disabled(!spokenCues)
+                        .help("The first three breaths are counted, \"in, two, three, four\", then the voice eases back to the short words. Not used by Settle or Sigh.")
+                    Toggle("Speak the on-screen prompts", isOn: $spokenPrompts)
+                        .disabled(!spokenCues)
+                        .help("With Gentle guide on, every other written prompt is also spoken, where a rhythm leaves room between breath words.")
                     HStack(spacing: 8) {
                         Text("Breath sound")
                         PillPicker(items: BreathCueStyle.allCases.map(\.rawValue), selection: $breathCues) { BreathCueStyle(rawValue: $0)?.label ?? $0 }

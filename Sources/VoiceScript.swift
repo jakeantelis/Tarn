@@ -23,6 +23,7 @@ public enum VoiceScript {
     public static let middle: [Passage] = [
         Passage(id: "p01", text: "Take a slow breath in, and let it go. Let your shoulders soften, and your hands rest."),
         Passage(id: "p02", text: "Let your breath move on its own. You don't need to change it. Just notice it, coming in, and going out."),
+        Passage(id: "focus", text: "Bring your attention to your breath, and stay with it. If a thought comes, simply notice it, and let it go, without following it. Then come back to your breath."),
         Passage(id: "p03", text: "Feel the weight of your body, resting, fully supported by what is beneath you."),
         Passage(id: "p04", text: "Soften your jaw. Let your tongue rest. Let the small muscles around your eyes relax."),
         Passage(id: "p05", text: "If thoughts come, that's alright. Let them pass like clouds, and come back to the breath."),
@@ -43,7 +44,7 @@ public enum VoiceScript {
     /// Seconds of quiet between passages. Longer sessions leave more room.
     static func gap(total: Double) -> Double {
         let minutes = total / 60
-        return minutes <= 5 ? 32 : (minutes <= 10 ? 58 : 85)
+        return minutes <= 5 ? 32 : (minutes <= 10 ? 58 : 95)
     }
 
     /// When each passage is spoken in a session of `total` seconds.

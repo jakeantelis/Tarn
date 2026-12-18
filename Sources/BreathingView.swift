@@ -12,6 +12,8 @@ struct BreathPattern: Identifiable, Hashable {
     let steps: [Double]
     /// Gradually slows the breath over a few minutes, the way a guided meditation settles you.
     var settling = false
+    /// A second, quick breath in on top of the first, before the hold and the breath out (the sigh). Zero for every other rhythm.
+    var topUp: Double = 0
 
     static let settle = BreathPattern(id: "settle", name: "Settle", steps: [4, 0, 6, 0], settling: true)
     static let deep = BreathPattern(id: "deep", name: "Deep", steps: [6, 2, 8, 0])
@@ -19,7 +21,9 @@ struct BreathPattern: Identifiable, Hashable {
     static let fourSevenEight = BreathPattern(id: "478", name: "4 7 8", steps: [4, 7, 8, 0])
     static let equal = BreathPattern(id: "equal", name: "Equal", steps: [5, 0, 5, 0])
     static let resonant = BreathPattern(id: "resonant", name: "Resonant", steps: [5.5, 0, 5.5, 0])
-    static let all = [settle, deep, box, fourSevenEight, equal, resonant]
+    /// A full breath in, a quick second one on top, then one long slow breath out.
+    static let sigh = BreathPattern(id: "sigh", name: "Sigh", steps: [3, 0, 8, 0], topUp: 1.6)
+    static let all = [settle, deep, box, fourSevenEight, equal, resonant, sigh]
 
     /// Warps elapsed time so the cycle stretches from 1x to 1.7x over three minutes, then holds there.
     func warped(_ t: Double) -> Double {
@@ -31,38 +35,50 @@ struct BreathPattern: Identifiable, Hashable {
 
     var blurb: String {
         switch id {
-        case "settle": return "Starts easy and slowly deepens over three minutes. A good everyday choice."
-        case "deep": return "In for 6, a short pause, out for 8. A slow, full breath."
-        case "box": return "In for 4, hold 4, out for 4, hold 4. Steady and even."
-        case "equal": return "In for 5, out for 5, no holds. Smooth and even."
-        case "resonant": return "In and out for about 5½ each, no holds. A slow, even rhythm."
-        default: return "In for 4, hold for 7, out for 8. Good for winding down."
+        case "settle": return "Starts easy and slowly deepens over three minutes. A gentle way to begin, and a good everyday choice."
+        case "deep": return "In for 6, a short pause, out for 8. Slow and unhurried, with a long way out."
+        case "box": return "In for 4, hold 4, out for 4, hold 4. Like tracing the sides of a square: steady, and easy to keep your place."
+        case "equal": return "In for 5, out for 5, no holds. Smooth and even, with nothing to remember."
+        case "resonant": return "In and out for about 5½ each, no holds. A slow, steady wave, a little like rocking."
+        case "sigh": return "A full breath in, a quick second breath in on top, then one long slow breath out. A few rounds feel like a long sigh of relief."
+        default: return "In for 4, hold for 7, out for 8. A long, quiet breath out with a pause in the middle. Many people like it in the evening."
         }
     }
 
-    var cycle: Double { steps.reduce(0, +) }
+    var cycle: Double { steps.reduce(0, +) + topUp }
 
     /// Holds of 4 seconds or more get a gentle note to check with a doctor first, if needed.
     var hasLongHolds: Bool { steps[1] >= 4 || steps[3] >= 4 }
     static let holdNote = "If you have a health condition, check with your doctor before breath-hold exercises."
 
+    /// Each phase of one breath, in order. The sigh's quick second breath in sits between the first and the hold.
+    /// `slot` numbers the phase 0...4 whether or not it lasts any time, so a step keeps one number from cycle to cycle.
+    var phases: [(label: String, step: CuePhase, seconds: Double, slot: Int)] {
+        [("Breathe in", .inhale, steps[0], 0), ("Breathe in again", .topUp, topUp, 1),
+         ("Hold", .hold, steps[1], 2), ("Breathe out", .exhale, steps[2], 3), ("Hold", .hold, steps[3], 4)]
+    }
+    static let slots = 5
+
     /// Returns label and circle scale (0...1) at time t into the cycle.
     func state(at t: Double) -> (label: String, scale: Double) {
-        let labels = ["Breathe in", "Hold", "Breathe out", "Hold"]
         var t = warped(t).truncatingRemainder(dividingBy: cycle)
+        // With a quick second breath, the first fills the picture to about three quarters and the second tops it up.
+        let firstFill = topUp > 0 ? 0.78 : 1.0
         var level = 0.0
-        for (i, d) in steps.enumerated() where d > 0 {
+        for phase in phases where phase.seconds > 0 {
+            let d = phase.seconds
             let target: Double
-            switch i {
-            case 0: target = 1
-            case 2: target = 0
-            default: target = level
+            switch phase.step {
+            case .inhale: target = firstFill
+            case .topUp: target = 1
+            case .exhale: target = 0
+            case .hold: target = level
             }
             if t < d {
                 let f = t / d
                 let eased = (1 - cos(f * .pi)) / 2
-                let s = (i == 0 || i == 2) ? level + (target - level) * eased : level
-                return (labels[i], s)
+                let s = phase.step == .hold ? level : level + (target - level) * eased
+                return (phase.label, s)
             }
             t -= d
             level = target
@@ -126,6 +142,7 @@ struct BreathingView: View {
     @State private var burst = 0
     @State private var pausedFrom: Date? = nil
     @State private var soundWasOn = false
+    @State private var natureEditedWhilePaused = false
 
     /// A guided session always uses Settle, which slows the breath the way the voice does.
     private var activePattern: BreathPattern { meditation.isActive ? .settle : pattern }
@@ -158,7 +175,9 @@ struct BreathingView: View {
             // The Nature sounds switch in the speaker picker acts at once on the Breathe screen.
             .onChange(of: breatheSound) { _, on in
                 guard !compact, !guidedMode else { return }
-                if on { AppModel.shared.startBreatheSound() } else if AppModel.shared.startedForBreathe { sound.pause() }
+                // Paused: the choice waits and is applied on resume, so no sound starts or stops under a held session.
+                if isPaused { natureEditedWhilePaused = true; return }
+                AppModel.shared.natureChanged(on, paused: false)
             }
     }
 
@@ -381,6 +400,7 @@ struct BreathingView: View {
         guard elapsed >= total else { return }
         coachStart = nil
         coachDone = true
+        AppModel.shared.sessionCompleted()
         // The ambient sound fading out is the signal that the session is over, unless the user keeps it on.
         if !UserDefaults.standard.bool(forKey: "keepSoundAfterSession") { AppModel.shared.sound.stop() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { coachDone = false }
@@ -404,7 +424,11 @@ struct BreathingView: View {
                     start = Date().addingTimeInterval(-p)
                     if let at = pausedFrom, coachStart != nil { coachStart = coachStart?.addingTimeInterval(Date().timeIntervalSince(at)) }
                     pausedAt = nil; pausedFrom = nil
-                    if soundWasOn { soundWasOn = false; sound.play() }
+                    if natureEditedWhilePaused {
+                        // The Nature switch was changed while paused: honor it now, whatever was playing before.
+                        natureEditedWhilePaused = false; soundWasOn = false
+                        AppModel.shared.natureChanged(breatheSound, paused: false)
+                    } else if soundWasOn { soundWasOn = false; sound.play() }
                 } else {
                     // Pause: the sound stops too, so a paused session is really quiet.
                     pausedAt = Date().timeIntervalSince(start); pausedFrom = Date()
@@ -690,6 +714,8 @@ struct BreathCueQuickPicker: View {
     /// Nature sound underneath: your sound mix, softly.
     @Binding var nature: Bool
     @AppStorage(BreatheSettings.voiceVolume) private var voiceVolume = BreathVoice.defaultVolume
+    @AppStorage(BreatheSettings.spokenCount) private var count = true
+    @AppStorage(BreatheSettings.spokenPrompts) private var prompts = true
     private var current: BreathCueStyle { BreathCueStyle(rawValue: selection) ?? .off }
 
     var body: some View {
@@ -705,6 +731,12 @@ struct BreathCueQuickPicker: View {
                 .toggleStyle(.switch).controlSize(.small)
                 .onChange(of: voice.wrappedValue) { _, on in if on { AppModel.shared.cues.preview(current, volume: volume, spoken: true) } }
                 .padding(.bottom, 6)
+                if voice.wrappedValue {
+                    Toggle("Count the first breaths", isOn: $count)
+                    Toggle("Speak the on-screen prompts", isOn: $prompts)
+                        .help("Needs Gentle guide in Options. Spoken only where a rhythm leaves room between breath words.")
+                        .padding(.bottom, 6)
+                }
                 Text("Sound").font(.caption).foregroundStyle(.secondary)
             }
             ForEach(BreathCueStyle.allCases) { style in

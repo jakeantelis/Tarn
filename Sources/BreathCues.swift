@@ -52,8 +52,12 @@ enum BreathCueStyle: String, CaseIterable, Identifiable {
     }
 }
 
+/// The parts of a breath the cues follow. Both holds are one case: the voice says "hold" for either.
+enum CuePhase { case inhale, topUp, hold, exhale }
+
 extension BreathPattern {
-    enum Step { case inhale, hold, exhale }
+    /// One part of a breath. The sigh's quick second breath in is its own, so it is voiced as a short "in".
+    typealias Step = CuePhase
 
     /// Where a moment of a session falls: which step it is, how long that step lasts in real seconds
     /// (Settle stretches as it goes), and how far into it we are.
@@ -80,11 +84,10 @@ extension BreathPattern {
         let cycleNumber = (w / cycle).rounded(.down)
         var pos = w - cycleNumber * cycle
         var start = cycleNumber * cycle
-        for (i, d) in steps.enumerated() where d > 0 {
+        for (_, step, d, slot) in phases where d > 0 {
             if pos < d {
                 let begin = unwarped(start), end = unwarped(start + d)
-                let kind: Step = i == 0 ? .inhale : (i == 2 ? .exhale : .hold)
-                return CueStep(index: Int(cycleNumber) * 4 + i, kind: kind, seconds: end - begin, elapsed: t - begin)
+                return CueStep(index: Int(cycleNumber) * Self.slots + slot, kind: step, seconds: end - begin, elapsed: t - begin)
             }
             pos -= d
             start += d
@@ -115,6 +118,10 @@ enum BreatheSettings {
     static let voice = "meditationVoice"
     /// Whether the spoken cue names the exercise before the first breath.
     static let spokenIntro = "spokenIntro"
+    /// Whether the first few breaths are counted aloud ("in, two, three, four") before easing to the short words.
+    static let spokenCount = "spokenCount"
+    /// Whether the written prompts ("Settle in…") are also spoken, where a rhythm leaves room between breath words.
+    static let spokenPrompts = "spokenPrompts"
     /// Set once the "Eyes closed?" tip has been seen.
     static let eyesClosedTipSeen = "eyesClosedTipSeen"
     /// The iPhone app's old switch; the Mac never wrote it, but reading it keeps the rule the same everywhere.
@@ -141,6 +148,8 @@ enum BreatheSettings {
         return min(BreathCueStyle.volumeRange.upperBound, max(BreathCueStyle.volumeRange.lowerBound, v))
     }
 
+    static var countOn: Bool { UserDefaults.standard.object(forKey: spokenCount) as? Bool ?? true }
+    static var promptsOn: Bool { UserDefaults.standard.object(forKey: spokenPrompts) as? Bool ?? true }
     static var introOn: Bool { UserDefaults.standard.object(forKey: spokenIntro) as? Bool ?? true }
 
     /// The values to write so settings saved by earlier versions read correctly in this one. Empty once done.
@@ -183,11 +192,65 @@ enum BreathVoice {
     static let shortWordNeeds = 1.4
     static let holdNeeds = 1.8
 
+    // MARK: Count-in
+
+    /// How many breaths at the start are counted, "in, two, three, four", before the voice eases back to "in, hold, out".
+    static let countInBreaths = 3
+    /// A number needs this much of the step left after it, so it finishes before the next breath word.
+    static let countTail: Double = 0.8
+    /// The highest number recorded. The longest step in any rhythm is 8 seconds.
+    static let highestCount = 8
+
+    /// Whether this breath (counting from 0) is counted. Settle changes pace as it goes and the sigh is two quick
+    /// breaths in, so neither is counted.
+    static func isCounting(breath: Int, pattern: BreathPattern) -> Bool {
+        breath >= 0 && breath < countInBreaths && !pattern.settling && pattern.topUp == 0
+    }
+
+    /// The number clip to say `second` whole seconds into a step that lasts `stepSeconds` ("count-2" at one second in),
+    /// or nil. The step's own word covers one, and nothing is said after the last whole second of the step.
+    static func countWord(second: Int, stepSeconds: Double) -> String? {
+        let n = second + 1
+        guard second >= 1, n <= highestCount, Double(second) <= stepSeconds - countTail else { return nil }
+        return "count-\(n)"
+    }
+
+    // MARK: Spoken prompts
+
+    /// The written prompts (see Guidance) that are also spoken: every other one, so the voice never crowds the breath.
+    static let promptEvery = 2
+    static func speaksPrompt(_ index: Int) -> Bool { index % promptEvery == 0 }
+    /// The recorded clip for the written prompt at `index`.
+    static func promptClip(_ index: Int) -> String { "prompt-\(index % Guidance.lines.count)" }
+    /// Said once, when a timed breathing session is completed.
+    static let closingClip = "closing"
+    /// Quiet to leave after a breath word, and before the next step starts, around a spoken prompt.
+    static let promptLeadIn: Double = 1.5
+    static let promptTail: Double = 1.0
+
+    /// Whether a prompt of `clipSeconds` can start `stepElapsed` seconds into a step of `stepSeconds`: after the
+    /// step's own word has finished, and done with a pause to spare before the next one.
+    static func promptFits(clipSeconds: Double, stepSeconds: Double, stepElapsed: Double) -> Bool {
+        stepElapsed >= promptLeadIn && stepElapsed + clipSeconds + promptTail <= stepSeconds
+    }
+
+    /// The clip name for a step while the first breaths are counted: the short word, so the numbers can follow right behind it.
+    static func word(for step: BreathPattern.Step, seconds: Double, counting: Bool) -> String? {
+        guard counting else { return word(for: step, seconds: seconds) }
+        switch step {
+        case .inhale, .topUp: return seconds >= shortWordNeeds ? "in-short" : nil
+        case .exhale: return seconds >= shortWordNeeds ? "out-short" : nil
+        case .hold: return seconds >= holdNeeds ? "hold" : nil
+        }
+    }
+
     /// The clip name (without voice or take) for a step that lasts `seconds`, or nil to stay quiet.
     static func word(for step: BreathPattern.Step, seconds: Double) -> String? {
         switch step {
         case .inhale: seconds >= longWordNeeds ? "in" : (seconds >= shortWordNeeds ? "in-short" : nil)
         case .exhale: seconds >= longWordNeeds ? "out" : (seconds >= shortWordNeeds ? "out-short" : nil)
+        // The sigh's quick second breath in is always the short word, so it never crowds the long breath out.
+        case .topUp: seconds >= shortWordNeeds ? "in-short" : nil
         case .hold: seconds >= holdNeeds ? "hold" : nil
         }
     }
@@ -200,7 +263,9 @@ enum BreathVoice {
 
     /// Every clip the app uses for one voice.
     static var clipNames: [String] {
-        ["in", "out", "hold", "in-short", "out-short"].flatMap { w in (1...takes).map { "\(w)-\($0)" } }
+        (["in", "out", "hold", "in-short", "out-short"] + (2...highestCount).map { "count-\($0)" })
+            .flatMap { w in (1...takes).map { "\(w)-\($0)" } }
+            + Guidance.lines.indices.filter(speaksPrompt).map(promptClip) + [closingClip]
             + BreathPattern.all.map(intro)
     }
 
@@ -367,10 +432,12 @@ final class BreathCues {
 
     /// Call when the breath moves to a new step. `seconds` is how long that step lasts. Holds make no sound.
     /// With `spoken`, the voice says the step too, and the sound dips under the word.
-    func play(_ style: BreathCueStyle, step: BreathPattern.Step, seconds: Double, volume: Double, spoken: Bool = false) {
+    func play(_ style: BreathCueStyle, step: BreathPattern.Step, seconds: Double, volume: Double, spoken: Bool = false,
+              counting: Bool = false) {
         self.volume = volume
         // A quick step gets a short word or none, so the voice never crowds the breath. Takes rotate.
-        if spoken, let word = BreathVoice.word(for: step, seconds: seconds) {
+        // While counting the short word is used, so the numbers can follow right behind it.
+        if spoken, let word = BreathVoice.word(for: step, seconds: seconds, counting: counting) {
             wanted = true
             let n = said[word, default: 0]
             said[word] = n + 1
@@ -378,7 +445,7 @@ final class BreathCues {
         }
         guard style != .off, step != .hold else { return }
         wanted = true
-        render(style, [(seconds, step == .inhale)]) { [weak self] buffers in
+        render(style, [(seconds, step != .exhale)]) { [weak self] buffers in
             guard let self, let buffer = buffers.first else { return }
             let p = self.players[self.turn]
             self.turn = (self.turn + 1) % self.players.count
@@ -394,6 +461,65 @@ final class BreathCues {
         wanted = true
         say(BreathVoice.intro(pattern))
     }
+
+    /// Says a numbered word ("count-3"), rotating its takes so a counted breath never repeats one sample.
+    func sayCount(_ word: String, volume: Double) {
+        self.volume = volume
+        wanted = true
+        let n = said[word, default: 0]
+        said[word] = n + 1
+        say("\(word)-\(BreathVoice.take(n))")
+    }
+
+    /// Says a prompt or other clip by name.
+    func sayClip(_ name: String, volume: Double) {
+        self.volume = volume
+        wanted = true
+        say(name)
+    }
+
+    private var lengthCache: [String: Double] = [:]
+    /// How long a clip of the chosen voice runs, or nil when it is not in the app.
+    func seconds(of name: String) -> Double? {
+        let key = BreathVoice.chosen + "-" + name
+        if let known = lengthCache[key] { return known }
+        guard let url = BreathVoice.url(voice: BreathVoice.chosen, name: name), let file = try? AVAudioFile(forReading: url) else { return nil }
+        let d = Double(file.length) / file.processingFormat.sampleRate
+        lengthCache[key] = d
+        return d
+    }
+
+    /// Ends a finished session with its closing line, then lets the engine stop once it has been said.
+    func stopAfterClosing(volume: Double) {
+        guard let length = seconds(of: BreathVoice.closingClip), !held else { stop(); return }
+        sayClip(BreathVoice.closingClip, volume: volume)
+        let ticket = generation
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(length + 0.4))
+            guard let self, ticket == self.generation else { return }
+            self.stop()
+        }
+    }
+
+    /// Reads every clip of the chosen voice off the main thread, so the first count-in number is never late.
+    func preload() {
+        let v = BreathVoice.chosen
+        if v != voice { voice = v; clips = [:] }
+        guard clips.isEmpty, !loading else { return }
+        loading = true
+        let names = BreathVoice.clipNames
+        let reading = Task.detached(priority: .userInitiated) {
+            names.compactMap { n in Self.clip(voice: v, name: n).map { (n, $0) } }
+        }
+        Task { @MainActor [weak self] in
+            let loaded = await reading.value
+            guard let self else { return }
+            self.loading = false
+            guard self.voice == v else { return }
+            for (n, sound) in loaded { self.clips[n] = sound.buffer }
+        }
+    }
+    private var loading = false
 
     /// Silences the spoken cue at once (the intro, when skipped).
     func stopVoice() {

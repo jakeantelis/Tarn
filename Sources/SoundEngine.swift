@@ -185,6 +185,26 @@ final class SoundEngine: ObservableObject {
         if isPlaying, slowFadeTimer == nil { fadeOut(over: Self.pauseFade) } else { stop() }
     }
 
+    /// True while the sound is easing out, whether by a quick "quiet please" or a slow end-of-session fade.
+    var isFadingOut: Bool { slowFadeTimer != nil }
+
+    /// Mid-session, the person asked for quiet: the sound fades away in a moment (about 1.5 s, or 0.5 s without gentle
+    /// fades) and `restoreFromQuiet()` can bring it back while it fades. Any slower fade or linger already under way gives way.
+    func quietNow() {
+        autoPlaying = false
+        lingerWork?.cancel(); lingerWork = nil
+        guard isPlaying else { return }
+        cancelSlowFade()
+        fadeOut(over: Self.gentle ? 1.5 : 0.5)
+    }
+
+    /// Catches the sound again if it is still fading out. Returns whether it did (so nothing needs to start afresh).
+    @discardableResult func restoreFromQuiet() -> Bool {
+        guard slowFadeTimer != nil else { return false }
+        play()
+        return true
+    }
+
     /// How long the gentle fade at the end of a meditation or the sleep timer takes.
     nonisolated static let slowFadeSeconds: Double = 30
 
