@@ -223,11 +223,15 @@ struct FloatingCircleView: View {
                     .font(.system(size: d * 0.188, weight: .light, design: .rounded)).monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .foregroundStyle(.white.opacity(0.96))
-                HStack(spacing: d * 0.07) {
-                    Image(systemName: timer.isRunning ? "pause.fill" : "play.fill")
-                        .opacity(hovering || !timer.isRunning ? 0.75 : 0)
-                    soundButton.opacity(hovering ? 1 : 0)
-                }
+                // The play/pause icon stays dead center; the speaker floats beside it on hover, so
+                // its hidden slot never pushes the icon off to one side.
+                Image(systemName: timer.isRunning ? "pause.fill" : "play.fill")
+                    .opacity(hovering || !timer.isRunning ? 0.75 : 0)
+                    .overlay(alignment: .leading) {
+                        soundButton.opacity(hovering ? 1 : 0)
+                            .offset(x: d * 0.115)
+                            .allowsHitTesting(hovering)
+                    }
                 .font(.system(size: max(8, d * 0.075)))
                 .foregroundStyle(.white)
                 .animation(.easeOut(duration: 0.2), value: hovering)

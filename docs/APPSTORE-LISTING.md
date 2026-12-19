@@ -41,6 +41,19 @@ pomodoro,focus,timer,breathing,calm,meditation,menu bar,breathe,relax,study,prod
 
 (Do not repeat words from the name; "focus" and "breathe" are already in the name, so you can swap them for "mindful,concentration,break,routine" if you want more reach.)
 
+## What's New (1.2) (draft, max 4000; not submitted)
+Breathwork gets a voice you can shape while you breathe.
+
+- Sound panel in a session: tap the speaker to change the voice, the breath sound, their volumes and the nature sounds without stopping. Nature sounds now fade away quickly when you turn them off.
+- The first three breaths are counted, "in, two, three, four", then the voice eases back to "in, hold, out". You can turn the count-in off.
+- With Gentle guide on, every other on-screen prompt can be spoken too, where there is room between breath words. A short closing line ends a finished session. Both are optional.
+- New Sigh rhythm: a full breath in, a quick second breath in on top, then one long slow breath out.
+- Clearer, plainer descriptions for every rhythm.
+- Meditation: a new early passage that invites your attention to your breath, and re-recorded 5, 10 and 20 minute sessions.
+
+## What's New (1.1)
+Meditation and Breathwork now sit side by side on the Breathe screen. Choose a voice (Soft, Warm or Grounded) with separate volumes for the voice and the sound, a Pause button, and two new rhythms, Equal and Resonant.
+
 ## What's New (1.0)
 First release on the Mac App Store. Focus rounds, breathing, guided meditation and nature sounds, all in your menu bar. Free, private, no account.
 
